@@ -115,7 +115,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-log.git", from: "1.0.0"),
         .package(url: "https://github.com/apple/swift-collections.git", from: "1.7.1"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.0.0-beta.1"),
-        .package(url: "https://github.com/ul0gic/swift-tls.git", revision: "137eefa1bdb00b6499fc66626f5ff67169caabd4"),
+        .package(url: "https://github.com/ul0gic/swift-tls.git", exact: "0.2.3-swift-mitm.1"),
     ],
     targets: [
         .target(
