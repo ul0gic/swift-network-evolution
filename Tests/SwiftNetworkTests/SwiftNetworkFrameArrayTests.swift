@@ -593,15 +593,22 @@ final class SwiftNetworkFrameArrayTests: NetTestCase {
         // Split where the majority of the split frame's bytes go to the new array
         // Drain 18 of 20 bytes from a single frame
         let bytes: [UInt8] = Array(0..<20)
-        var array = FrameArray(frame: Frame(copyBuffer: bytes))
+        var frame = Frame(copyBuffer: bytes)
+        frame.metadataComplete = true
+        frame.connectionComplete = true
+        var array = FrameArray(frame: frame)
 
         var drained = array.drainArray(maximumByteCount: 18)
         XCTAssertEqual(drained.count, 1)
         XCTAssertEqual(drained.unclaimedLength, 18)
         XCTAssertEqual(collectBytes(drained), Array(0..<18))
+        XCTAssertFalse(drained.peekFirstFrame { $0.metadataComplete })
+        XCTAssertFalse(drained.connectionComplete)
         XCTAssertEqual(array.count, 1)
         XCTAssertEqual(array.unclaimedLength, 2)
         XCTAssertEqual(collectBytes(array), [18, 19])
+        XCTAssertTrue(array.peekFirstFrame { $0.metadataComplete })
+        XCTAssertTrue(array.connectionComplete)
         drained.finalizeAllFramesAsFailed()
         array.finalizeAllFramesAsFailed()
     }

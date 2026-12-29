@@ -356,7 +356,9 @@ public struct FrameArray: ~Copyable {
                 let claimed = frames[0].claim(fromStart: 0, fromEnd: partialBytesToKeep)
                 precondition(claimed)
 
-                // Swap the new frame with the original frame
+                // Completion belongs to the last byte, which stays in the queue.
+                swap(&splitFrame.connectionComplete, &frames[0].connectionComplete)
+                swap(&splitFrame.metadataComplete, &frames[0].metadataComplete)
                 swap(&splitFrame, &frames[0])
 
                 // Return the split frame (which is really the original frame now)
