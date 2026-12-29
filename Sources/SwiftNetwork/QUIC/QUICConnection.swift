@@ -3575,7 +3575,8 @@ public final class QUICConnection: ManyToManyApplicationStreamProtocol,
         if receivedConnectionClose,
             let drainTime = withCurrentPath({ (path: inout QUICPath) in
                 path.recoveryState.getMaxPTODrainTime(idleTimeout: idleTimeout)
-            })
+            }),
+            drainTime != .zero
         {
             drainingScheduled = true
             _ = timer.insert(
