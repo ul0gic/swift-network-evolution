@@ -340,10 +340,14 @@ struct FlowControlState: ~Copyable {
 
     mutating func initializeMaxDataValues(
         remoteMaxData: UInt64,
-        localMaxData: UInt64
+        localMaxData: UInt64,
+        useFixedReceiveWindows: Bool = false
     ) {
         outboundMaxData = remoteMaxData
         inboundMaxData = localMaxData
+        if useFixedReceiveWindows {
+            maximumUnreadInboundBytesAllowed = localMaxData
+        }
     }
 }
 
@@ -822,7 +826,7 @@ extension QUICStreamInstance {
         dataLengthAdded: UInt64,
         connection: QUICConnection
     ) -> Bool {
-        guard dataLengthAdded > 0 else { return false }
+        guard !connection.useFixedReceiveWindows, dataLengthAdded > 0 else { return false }
 
         // Do not grow the receive buffer if
         // - the high water mark already reached the maximum

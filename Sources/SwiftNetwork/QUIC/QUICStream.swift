@@ -1337,7 +1337,8 @@ extension QUICStreamInstance {
 
         flowControlState.initializeMaxDataValues(
             remoteMaxData: UInt64(remoteMaxStreamData),
-            localMaxData: UInt64(localMaxStreamData)
+            localMaxData: UInt64(localMaxStreamData),
+            useFixedReceiveWindows: parentProtocol.useFixedReceiveWindows
         )
 
         updateOutboundFlowControlCredit(connection: parentProtocol)

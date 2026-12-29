@@ -448,6 +448,12 @@ public struct QUICConnectionProtocol: NetworkProtocol {
             set { if newValue { flags.insert(.enablePacing) } else { flags.remove(.enablePacing) } }
         }
 
+        /// Keep each receive window at its initial byte allowance. Reading returns credit without growing the window.
+        public var useFixedReceiveWindows: Bool {
+            get { flags.contains(.useFixedReceiveWindows) }
+            set { if newValue { flags.insert(.useFixedReceiveWindows) } else { flags.remove(.useFixedReceiveWindows) } }
+        }
+
         // Note that this flag changes sending behavior for Long Header packets that reduces efficiency. This should
         // be used for testing only.
         public var testSendingShortPackets: Bool {
@@ -502,6 +508,7 @@ public struct QUICConnectionProtocol: NetworkProtocol {
             static public let resendRejectedEarlyDataAutomatically = QUICConnectionOptions.Flags(rawValue: 1 << 26)
             static public let enablePacing = QUICConnectionOptions.Flags(rawValue: 1 << 27)
             static public let forceUnsupportedClientVersion = QUICConnectionOptions.Flags(rawValue: 1 << 28)
+            static public let useFixedReceiveWindows = QUICConnectionOptions.Flags(rawValue: 1 << 29)
         }
         var flags: Flags = Flags()
 
@@ -545,11 +552,27 @@ public struct QUICConnectionProtocol: NetworkProtocol {
             #endif
             return connectionOptions
         }
+
+        private func hasSameReceiveWindows(as other: Self) -> Bool {
+            guard useFixedReceiveWindows == other.useFixedReceiveWindows,
+                initialMaxData == other.initialMaxData,
+                initialMaxStreamDataBidirectionalLocal == other.initialMaxStreamDataBidirectionalLocal,
+                initialMaxStreamDataBidirectionalRemote == other.initialMaxStreamDataBidirectionalRemote,
+                initialMaxStreamDataUnidirectional == other.initialMaxStreamDataUnidirectional
+            else {
+                return false
+            }
+            return true
+        }
+
         public func isEqual(to other: QUICConnectionOptions, for compareMode: ProtocolCompareMode) -> Bool {
             // QUIC ignores the security options for association purposes, as the QUIC caches are not connection specific
             if compareMode == .association {
                 return true
             } else {
+                if useFixedReceiveWindows || other.useFixedReceiveWindows, !hasSameReceiveWindows(as: other) {
+                    return false
+                }
                 guard let lhsTLSOptions = self.tlsOptions,
                     let rhsTLSOptions = other.tlsOptions
                 else {
@@ -582,10 +605,7 @@ public struct QUICConnectionProtocol: NetworkProtocol {
             }
             #endif
             // Only pick a subsection of the state because certain properties are not comparable
-            if lhs.initialMaxData == rhs.initialMaxData
-                && lhs.initialMaxStreamDataBidirectionalLocal == rhs.initialMaxStreamDataBidirectionalLocal
-                && lhs.initialMaxStreamDataBidirectionalRemote == rhs.initialMaxStreamDataBidirectionalRemote
-                && lhs.initialMaxStreamDataUnidirectional == rhs.initialMaxStreamDataUnidirectional
+            if lhs.hasSameReceiveWindows(as: rhs)
                 && lhs.initialMaxStreamsBidirectional == rhs.initialMaxStreamsBidirectional
                 && lhs.initialMaxStreamsUnidirectional == rhs.initialMaxStreamsUnidirectional
                 && lhs.peerMaxStreamDataBidirectionalLocal == rhs.peerMaxStreamDataBidirectionalLocal

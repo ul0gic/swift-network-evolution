@@ -251,6 +251,7 @@ public final class QUICConnection: ManyToManyApplicationStreamProtocol,
         }
     }
     var flowControlState = FlowControlState(isStream: false)
+    private(set) var useFixedReceiveWindows = false
 
     // All the CIDs advertised to the peer
     private(set) var localCIDs = QUICConnectionIDList()
@@ -1458,6 +1459,8 @@ public final class QUICConnection: ManyToManyApplicationStreamProtocol,
     // get all the QUIC option values and if any one them is
     // not set, then fall back to use protocol default values.
     private func setupInitialMaxDatas(quicOptions: ProtocolOptions<QUICProtocol>) {
+        useFixedReceiveWindows = quicOptions.connectionOptions.useFixedReceiveWindows
+
         // Setup initialMaxData
         var initialMaxData = quicOptions.connectionOptions.initialMaxData
         if initialMaxData == UInt64.max {
@@ -1467,7 +1470,8 @@ public final class QUICConnection: ManyToManyApplicationStreamProtocol,
 
         flowControlState.initializeMaxDataValues(
             remoteMaxData: UInt64(FlowControlGlobals.shared.initialMaxData),
-            localMaxData: UInt64(initialMaxData)
+            localMaxData: UInt64(initialMaxData),
+            useFixedReceiveWindows: useFixedReceiveWindows
         )
 
         // Setup initialMaxStreamDataBidirectionalLocal
@@ -3382,7 +3386,8 @@ public final class QUICConnection: ManyToManyApplicationStreamProtocol,
                     localTransportParameters.intValue(.initialMaxStreamDataUnidirectional)
                 stream.flowControlState.initializeMaxDataValues(
                     remoteMaxData: UInt64(remoteMaxData),
-                    localMaxData: UInt64(localMaxData)
+                    localMaxData: UInt64(localMaxData),
+                    useFixedReceiveWindows: useFixedReceiveWindows
                 )
             } else {
                 let remoteMaxData =
@@ -3391,7 +3396,8 @@ public final class QUICConnection: ManyToManyApplicationStreamProtocol,
                     localTransportParameters.intValue(.initialMaxStreamDataBidirectionalLocal)
                 stream.flowControlState.initializeMaxDataValues(
                     remoteMaxData: UInt64(remoteMaxData),
-                    localMaxData: UInt64(localMaxData)
+                    localMaxData: UInt64(localMaxData),
+                    useFixedReceiveWindows: useFixedReceiveWindows
                 )
             }
             if streamID != nil {
@@ -6012,7 +6018,8 @@ public final class QUICConnection: ManyToManyApplicationStreamProtocol,
 
         flowControlState.initializeMaxDataValues(
             remoteMaxData: UInt64(remoteMaxData),
-            localMaxData: UInt64(localMaxData)
+            localMaxData: UInt64(localMaxData),
+            useFixedReceiveWindows: useFixedReceiveWindows
         )
 
         bidirectionalStreams.updateRemoteMaxStreams(
